@@ -1,9 +1,8 @@
+// src/services/complaint.ts
 import { prisma } from "../main/prisma.js";
 import { complaintSchema } from "../schema/complaint-schema.js";
 import { randomUUID } from "crypto";
 import z from "zod"
-import { Complaint } from "../types/complaint.js";
-
 
 type ComplaintPayload = z.infer<typeof complaintSchema>
 
@@ -18,7 +17,6 @@ function mapOptionToPrisma(option: ComplaintPayload['option']): "FALTOUENERGIA" 
         case "Poste em manutenção":
             return "MANUTENCAO";
         default:
-
             throw new Error("Opção de denúncia inválida");
     }
 }
@@ -27,7 +25,6 @@ export const createComplaint = async (data: ComplaintPayload, userId: number) =>
     
     const { title, description, img, address, neighborhood, hour, option } = data;
 
-  
     const prismaOption = mapOptionToPrisma(option);
 
     const complaint = await prisma.complaint.create({

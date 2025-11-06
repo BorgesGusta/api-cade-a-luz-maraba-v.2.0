@@ -1,12 +1,17 @@
 import { User } from "../types/user.js";
-import { hashPassword, verifyPassword } from "../utils/argon2.js";
-import { randomUUID } from "crypto";
+import { hashPassword } from "../utils/argon2.js";
 import { prisma } from "../main/prisma.js";
+import z from "zod";
+import { updateUserSchema } from "../schema/user-schema.js";
+
+type UpdateUserPayload = z.infer<typeof updateUserSchema>;
 
 export const createUser = async (data: User) => {
     const { name, password, email, cpf } = data;
 
-    const haveUser = await prisma.user.findUnique({where: {email}});
+    const haveUser = await prisma.user.findFirst({
+        where: { OR: [{ email: email.toLowerCase() }, { cpf }] }
+    });
 
     if (haveUser) {
         return null;
@@ -29,16 +34,7 @@ export const createUser = async (data: User) => {
         return null;
     }
 
-    return {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        cpf: user.cpf,
-        password: user.password,
-        role: user.role,
-        createAt: user.createAt,
-        updateAt: user.updateAt
-    }
+    return user;
 }
 
 export const getUser = async (cpf: string) => {
@@ -48,10 +44,21 @@ export const getUser = async (cpf: string) => {
     return user;
 };
 
-export const updateUser = async (cpf: string, data: Partial<User>) => {
+export const updateUser = async (cpf: string, data: UpdateUserPayload) => {
+    
+    const updateData: { [key: string]: any } = {};
+
+    if (data.name) updateData.name = data.name;
+    if (data.email) updateData.email = data.email.toLowerCase();
+    if (data.role) updateData.role = data.role;
+
+    if (data.password) {
+        updateData.password = await hashPassword(data.password);
+    }
+
     const updatedUser = await prisma.user.update({
         where: { cpf },
-    data,
+        data: updateData,
     });
     return updatedUser;
 };
